@@ -24,6 +24,7 @@ label{display:block;font-size:12px;color:var(--m);margin:8px 0 3px}.row{display:
 #sheet h3{text-align:center;text-decoration:underline;margin:10px 0 0}#sheet .no{text-align:center;margin:0 0 14px}
 #sheet td{border:0;padding:1px 4px;font-size:inherit}.ttd{display:flex;justify-content:flex-end;margin-top:26px;text-align:center}.ttd div{width:50%}.ttd .sp{height:70px}
 .lamp{page-break-before:always;margin-top:30px}.lamp .ph{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lamp img{width:100%;border:1px solid #000}
+#ov+style{}.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pk{background:#fff;color:var(--t);border:2px solid var(--b);text-align:left;padding:12px}.pk.on{border-color:var(--p);background:#eaf3fa}.pk small{display:block;color:var(--m);margin-top:4px}
 @media print{body *{visibility:hidden}#ov,#ov *{visibility:visible}#ov{position:static;background:none;padding:0;display:block!important}#ov .bar{display:none}#sheet{position:absolute;left:0;top:0;width:100%;padding:0 10mm}header,main{display:none}}
 </style></head><body>
 <div id="app"></div>
@@ -54,14 +55,25 @@ const TJ={'Izin':{f:[['Jenis izin','Keperluan keluarga|Keperluan pribadi|Cuti|La
 'Tugas Kegiatan':{f:[['Nama kegiatan',''],['Dasar penugasan (No. Surat Tugas)',''],['Tempat pelaksanaan / sekolah sasaran','']],k:'Uraian pelaksanaan dan hasil kegiatan'},
 'Sakit':{f:[['Keluhan / diagnosa',''],['Berobat ke (dokter / puskesmas / RS)','']],k:'Keterangan tambahan (istirahat, obat, dll.)'},
 'Lain-lain':{f:[['Perihal',''],['Ditujukan kepada (opsional)','']],k:'Uraian keterangan'}};
-function form(){const t=new Date().toISOString().slice(0,10);return `<div class="card"><h3 style="margin-top:0">Buat Surat Keterangan</h3><div class="row"><div><label>Jenis surat keterangan</label><select id="fj" onchange="ext()">${Object.keys(TJ).map(k=>`<option>${k}</option>`).join('')}</select></div><div><label>Tanggal mulai</label><input type="date" id="fm" value="${t}"></div><div><label>Tanggal selesai</label><input type="date" id="fs" value="${t}"></div></div>
-<div id="ex"></div><label>Foto lampiran (dokumentasi kegiatan, surat dokter/resep, surat tugas, dll.)</label><input type="file" id="ff" accept="image/*" multiple onchange="addF(this)"><div class="thumbs" id="th"></div><p><button onclick="kirim()">Simpan &amp; Ajukan Verifikasi</button></p></div>`}
+const DESK={'Izin':'Izin keluarga, pribadi, atau cuti','Tugas Kegiatan':'Pelaksanaan tugas / kegiatan kepengawasan','Sakit':'Sakit, lengkap dengan surat dokter','Lain-lain':'Keterangan lain, perihal bebas'};
+function form(){const t=new Date().toISOString().slice(0,10);return `<div class="card"><h3 style="margin-top:0">Buat Surat Keterangan</h3><label>1. Pilih jenis surat keterangan</label><div class="pick">${Object.keys(TJ).map((k,i)=>`<button class="pk ${i?'':'on'}" data-k="${k}" onclick="pick('${k}')"><b>${k}</b><small>${DESK[k]}</small></button>`).join('')}</div><input type="hidden" id="fj" value="Izin">
+<div class="row"><div><label>Tanggal mulai</label><input type="date" id="fm" value="${t}"></div><div><label>Tanggal selesai</label><input type="date" id="fs" value="${t}"></div></div>
+<label style="margin-top:14px">2. Isi data</label><div id="ex"></div>
+<label>3. Isi surat keterangan (tempat menulis, bisa diubah sesuai kebutuhan)</label><textarea id="fi" rows="9" placeholder="Klik tombol di bawah untuk membuat draf otomatis, atau tulis sendiri isi surat di sini."></textarea><p style="margin:6px 0"><button class="g" onclick="draf()">Buat draf otomatis dari data di atas</button></p>
+<label>4. Foto lampiran (dokumentasi kegiatan, surat dokter/resep, surat tugas, dll.)</label><input type="file" id="ff" accept="image/*" multiple onchange="addF(this)"><div class="thumbs" id="th"></div><p><button onclick="kirim()">Simpan &amp; Ajukan Verifikasi</button></p></div>`}
+function pick(k){$('#fj').value=k;document.querySelectorAll('.pk').forEach(b=>b.classList.toggle('on',b.dataset.k==k));ext();$('#fi').value=''}
+function draf(){const J=$('#fj').value,m=$('#fm').value,e=$('#fs').value,v=i=>(($('#x'+i)||{}).value||'').trim()||'...',k=$('#fk').value.trim()||'...';
+const wk=m==e?'pada tanggal '+tgl(m):'selama '+hari(m,e)+' hari, mulai tanggal '+tgl(m)+' sampai dengan '+tgl(e);const a='Dengan ini saya menerangkan dengan sebenarnya bahwa ';
+$('#fi').value={'Izin':a+'saya tidak dapat melaksanakan tugas kepengawasan '+wk+' karena keperluan '+v(0).toLowerCase()+', dan berada di '+v(1)+'.\n\nAdapun alasan izin saya adalah: '+k,
+'Tugas Kegiatan':a+'saya telah melaksanakan tugas kegiatan kepengawasan berupa “'+v(0)+'” '+wk+', berdasarkan '+v(1)+', bertempat di '+v(2)+'.\n\nUraian pelaksanaan dan hasil kegiatan:\n'+k,
+'Sakit':a+'saya dalam keadaan sakit ('+v(0)+') sehingga tidak dapat melaksanakan tugas kepengawasan '+wk+'. Saya berobat ke '+v(1)+'.\n\nKeterangan tambahan: '+k,
+'Lain-lain':'Perihal: '+v(0)+(v(1)!='...'?'\nDitujukan kepada: '+v(1):'')+'\n\n'+a+'saya menerangkan hal yang berkaitan dengan tugas kepengawasan '+wk+', yaitu:\n'+k}[J]}
 function ext(){const t=TJ[$('#fj').value];$('#ex').innerHTML=t.f.map((f,i)=>`<label>${f[0]}</label>`+(f[1]?`<select id="x${i}">${f[1].split('|').map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="x${i}">`)).join('')+`<label>${t.k}</label><textarea id="fk" rows="4"></textarea>`}
 function addF(i){[...i.files].forEach(f=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);fotos.push(c.toDataURL('image/jpeg',.7));$('#th').innerHTML=fotos.map(x=>`<div><img src="${x}"></div>`).join('')};im.src=r.result};r.readAsDataURL(f)});i.value=''}
 function kirim(){const m=$('#fm').value,e=$('#fs').value,J=$('#fj').value,t=TJ[J];if(!m||!e||e<m)return alert('Tanggal tidak valid (selesai tidak boleh sebelum mulai).');
 const d=t.f.map((f,i)=>({l:f[0],v:$('#x'+i).value.trim()}));if(!d[0].v||!$('#fk').value.trim())return alert('Isi '+t.f[0][0]+' dan '+t.k.toLowerCase()+'.');
-const tj=J=='Tugas Kegiatan'?d[2].v:J=='Izin'?d[1].v:'';
-DB.reports.push({id:DB.n++,uid:me.id,jenis:J,mulai:m,selesai:e,tujuan:tj,d,ket:$('#fk').value,fotos,status:'Menunggu',cat:'',by:null,dibuat:new Date().toISOString().slice(0,10)});save();fotos=[];tab='home';draw()}
+if(!$('#fi').value.trim())draf();const tj=J=='Tugas Kegiatan'?d[2].v:J=='Izin'?d[1].v:'';
+DB.reports.push({id:DB.n++,uid:me.id,jenis:J,mulai:m,selesai:e,tujuan:tj,d,isi:$('#fi').value,ket:$('#fk').value,fotos,status:'Menunggu',cat:'',by:null,dibuat:new Date().toISOString().slice(0,10)});save();fotos=[];tab='home';draw()}
 function ver(id,st){const r=DB.reports.find(x=>x.id==id);const c=st=='Ditolak'?prompt('Alasan penolakan:')||'':'';r.status=st;r.cat=c;r.by=me.id;r.tv=new Date().toISOString().slice(0,10);save();draw()}
 function del(id){if(confirm('Hapus laporan ini?')){DB.reports=DB.reports.filter(x=>x.id!=id);save();draw()}}
 function users(){return `<div class="card tw"><table><tr><th>Nama</th><th>Username</th><th>Role</th><th>NIP</th><th>Wilayah</th><th></th></tr>${DB.users.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.u)}</td><td>${u.role}</td><td>${esc(u.nip)}</td><td>${esc(u.wil)}</td><td><button class="g s" onclick="resetP(${u.id})">Reset sandi</button> ${u.id>1?`<button class="r s" onclick="delU(${u.id})">Hapus</button>`:''}</td></tr>`).join('')}</table></div>
@@ -82,7 +94,7 @@ const no=`${String(r.id).padStart(3,'0')}/SK-${kode}/${new Date(r.mulai).getFull
 const rows=(d.length?d:[]).map(x=>`<tr><td width="190" valign="top">${esc(x.l)}</td><td valign="top">: ${esc(x.v)||'-'}</td></tr>`).join('')+`<tr><td valign="top">${esc(T.k)}</td><td valign="top" style="white-space:pre-wrap">: ${esc(r.ket)}</td></tr>`;
 $('#sheet').innerHTML=`<h3>${J=='Lain-lain'?'SURAT KETERANGAN':'SURAT KETERANGAN '+J.toUpperCase()}</h3><p class="no">Nomor: ${no}</p>
 <p>Yang bertanda tangan di bawah ini:</p><table><tr><td width="190">Nama</td><td>: ${esc(u.nama)}</td></tr><tr><td>NIP</td><td>: ${esc(u.nip)}</td></tr><tr><td>Jabatan</td><td>: Pengawas Sekolah</td></tr><tr><td>Wilayah binaan</td><td>: ${esc(u.wil||'-')}</td></tr></table>
-<p style="text-align:justify">Dengan ini menerangkan dengan sebenarnya bahwa ${isi}</p><table>${rows}</table>
+${r.isi?`<p style="text-align:justify;white-space:pre-wrap">${esc(r.isi)}</p>`:`<p style="text-align:justify">Dengan ini menerangkan dengan sebenarnya bahwa ${isi}</p><table>${rows}</table>`}
 <p style="text-align:justify">Demikian surat keterangan ini saya buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
 <div class="ttd"><div>${esc(c.kota)}, ${tgl(r.dibuat||r.tv||new Date().toISOString().slice(0,10))}<br>Yang membuat keterangan,<div class="sp"></div><b><u>${esc(u.nama)}</u></b><br>NIP. ${esc(u.nip)}</div></div>
 ${v&&r.status=='Terverifikasi'?`<p style="font-size:10pt;margin-top:18px">Diverifikasi oleh ${esc(v)} pada ${tgl(r.tv)}</p>`:''}
